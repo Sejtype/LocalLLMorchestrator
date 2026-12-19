@@ -23,7 +23,8 @@ def fake(request: httpx.Request) -> httpx.Response:
 def test_check_all():
     result = asyncio.run(check_all(BACKENDS, httpx.MockTransport(fake)))
     assert result["mac"] == {"status": "up", "model": "small", "url": "http://mac:1234/v1/models"}
-    assert result["gpu"]["model"] == "other"
+    assert result["gpu"]["model"] is None
+    assert "'x' is not loaded" in result["gpu"]["warning"]
     assert result["pc"]["status"] == "down" and result["pc"]["model"] is None
     assert "cannot connect" in result["pc"]["error"]
 

@@ -7,19 +7,13 @@ import httpx
 from config import BACKENDS, HEALTH_TIMEOUT, Backend
 
 
-def _pick_model(backend: Backend, ids: list[str]) -> str | None:
-    """Prefer the configured model if listed, else whatever is listed first."""
-    if backend["model"] in ids:
-        return backend["model"]
-    return ids[0] if ids else None
-
-
 def _down(url: str, error: str) -> dict:
     return {"status": "down", "model": None, "url": url, "error": error}
 
 
 async def check_backend(client: httpx.AsyncClient, backend: Backend) -> dict:
-    """Returns {"status", "model", "url"}, plus "error" with a hint when down."""
+    """Returns {"status", "model", "url"}. Adds "error" when down, "warning" when
+    the server is up but the configured model is not loaded."""
     url = f"{backend['base_url']}/v1/models"
     try:
         r = await client.get(url, timeout=HEALTH_TIMEOUT)
@@ -31,7 +25,14 @@ async def check_backend(client: httpx.AsyncClient, backend: Backend) -> dict:
         return _down(url, f"cannot connect ({e}): server off, wrong port or localhost only")
     except (httpx.HTTPError, ValueError, KeyError) as e:
         return _down(url, f"{type(e).__name__}: {e}")
-    return {"status": "up", "model": _pick_model(backend, ids), "url": url}
+    if backend["model"] in ids:
+        return {"status": "up", "model": backend["model"], "url": url}
+    return {
+        "status": "up",
+        "model": None,
+        "url": url,
+        "warning": f"'{backend['model']}' is not loaded. Server has: {ids}",
+    }
 
 
 async def check_all(
