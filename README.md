@@ -37,9 +37,7 @@ nano .env   # set MAC_URL and PC_URL
 
 ## 3. Prepare the backends
 
-On both the Mac and the PC in LM Studio: Developer tab, start the server,
-turn on "Serve on Local Network", and load the model.
-Give both machines a fixed IP (DHCP reservation in your router) or the URLs in `.env` break.
+Full step-by-step guide for the Mac and the PC: [docs/BACKENDS.md](docs/BACKENDS.md)
 
 ## 4. Run
 

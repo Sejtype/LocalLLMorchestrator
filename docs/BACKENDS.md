@@ -1,0 +1,149 @@
+# Backend setup: Mac and PC
+
+Both machines only need **LM Studio** and a model. No Python, no git, nothing else.
+When you are done, each machine answers on `http://<its-address>:1234/v1/models`
+and the Pi's `/health` shows `up`.
+
+Model ids, file sizes and menu labels change over time. If a label below does not
+match exactly, look for the closest one.
+
+---
+
+## Mac (MacBook Pro M5, 16GB)
+
+### 1. Install LM Studio
+1. Go to **lmstudio.ai**, download the macOS version (Apple Silicon).
+2. Open the `.dmg`, drag LM Studio into **Applications**, start it.
+3. Skip the onboarding model download if it offers one. We pick our own.
+
+### 2. Download the model
+1. Open the **Discover** tab (magnifying glass).
+2. Search `qwen3.5 14b abliterated`.
+3. Pick an **MLX** build, **4-bit**. Choose the upload with the most downloads.
+4. Fallbacks:
+   - No abliterated MLX build: take **GGUF Q4_K_M**. Works, a bit slower.
+   - No 14B at all: take the closest size with a file **under about 10GB**.
+     macOS only lets the GPU use about 10 to 11GB of the 16GB.
+
+### 3. Load the model
+1. Click the model picker at the top, choose the model.
+2. Context length: **16384** to start.
+3. Wait for it to finish loading.
+
+### 4. Start the server
+1. Open the **Developer** tab.
+2. Server settings: port **1234**, turn on **Serve on Local Network**.
+3. Turn **off** Just-in-Time model loading. Then `/health` shows what is
+   actually loaded, not everything on disk.
+4. Click **Start Server**.
+5. Copy the model's **API identifier**. That goes into `MAC_MODEL` on the Pi.
+
+### 5. Firewall
+System Settings > Network > Firewall. If it is on: **Options**, add LM Studio,
+set to **Allow incoming connections**.
+
+### 6. Stop it from sleeping
+A sleeping Mac serves nothing.
+- Keep it **plugged in** with the **lid open**.
+- System Settings > Battery > Options: turn on
+  **Prevent automatic sleeping on power adapter when the display is off**.
+- Or, while it serves, run in Terminal: `caffeinate -s`
+
+### 7. Get the name and test
+```bash
+scutil --get LocalHostName
+curl http://localhost:1234/v1/models
+```
+The name goes into `MAC_URL=http://<name>.local:1234` on the Pi.
+The curl must list the model.
+
+---
+
+## PC (RTX 5060 8GB VRAM, 32GB RAM, Windows)
+
+### 1. Update the NVIDIA driver
+RTX 50 cards need a recent driver.
+1. Install the **NVIDIA App** from nvidia.com (or GeForce Experience), update the driver.
+2. Check in cmd: `nvidia-smi`. It must show the RTX 5060 without errors.
+
+### 2. Install LM Studio
+1. Go to **lmstudio.ai**, download the Windows version, run the installer.
+2. Start it, skip the onboarding model download.
+
+### 3. Pick the CUDA runtime
+1. Open settings, **Runtime** section (Ctrl+Shift+R).
+2. Select the **CUDA 12** llama.cpp runtime (not Vulkan, not CPU), update it to the latest.
+
+### 4. Download the model
+1. **Discover** tab, search `qwen3-coder-30b-a3b abliterated`.
+2. Pick a **GGUF** build, **Q4_K_M** (about 18GB). Choose the upload with the most downloads.
+
+### 5. Load the model with these settings
+| Setting | Value | Why |
+|---|---|---|
+| GPU offload | max | everything that fits goes on the GPU |
+| Force Model Expert Weights onto CPU | **on** | experts go in RAM, the rest in 8GB VRAM |
+| Context length | 16384 | more context eats VRAM |
+| Flash attention | on | less VRAM for context |
+
+Close Chrome, games and other heavy apps first. The model takes about 18GB of
+the 32GB RAM and Windows needs 4 to 6GB.
+
+Expect roughly 15 to 25 tokens/s. That is an estimate, not a promise.
+
+### 6. Start the server
+1. **Developer** tab: port **1234**, **Serve on Local Network** on,
+   Just-in-Time loading **off**.
+2. **Start Server**. If Windows asks about the firewall, tick **both** Private and Public, Allow.
+3. Copy the model's **API identifier**. That goes into `PC_MODEL` on the Pi.
+
+### 7. Firewall and network profile
+Run **PowerShell as administrator**:
+```powershell
+New-NetFirewallRule -DisplayName "LM Studio" -Direction Inbound -Protocol TCP -LocalPort 1234 -Action Allow
+Get-NetConnectionProfile
+```
+If the **Ethernet** connection says `NetworkCategory : Public`, make it private
+(Radmin VPN sometimes causes this):
+```powershell
+Set-NetConnectionProfile -InterfaceAlias "Ethernet" -NetworkCategory Private
+```
+
+### 8. Stop it from sleeping
+Settings > System > Power > **Sleep: Never** (when plugged in).
+
+### 9. Test
+In cmd:
+```bash
+curl http://localhost:1234/v1/models
+netstat -an | findstr 1234
+```
+The curl must list the model. netstat must show `0.0.0.0:1234`, not `127.0.0.1:1234`.
+
+---
+
+## Final check from the Pi
+
+```bash
+curl -m 3 http://192.168.111.13:1234/v1/models
+curl -m 3 http://<mac-name>.local:1234/v1/models
+```
+Both must list a model. Then put the values in `.env`:
+```
+MAC_URL=http://<mac-name>.local:1234
+PC_URL=http://192.168.111.13:1234
+MAC_MODEL=<mac API identifier>
+PC_MODEL=<pc API identifier>
+```
+Restart `./run.sh` and check `/health`.
+
+| Error in /health | Meaning |
+|---|---|
+| cannot connect | server not started, or Serve on Local Network is off |
+| timeout | firewall, wrong IP, or the machine is asleep |
+| up but wrong model | API identifier in `.env` does not match |
+
+## After every reboot
+LM Studio does not start serving by itself unless you set it to. Either open it,
+load the model and start the server by hand, or look in LM Studio's app settings
+for an option to run the server on login.
