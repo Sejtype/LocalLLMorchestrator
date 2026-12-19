@@ -68,6 +68,10 @@ The forward survives reboots. If you change LM Studio's port, delete it with
 `netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=1234`
 and add it again. If netstat shows nothing on 1234, run `Start-Service iphlpsvc`.
 
+If `curl http://127.0.0.1:1234/v1/models` works on the PC but the Pi times out
+with "0 bytes received", the forwarding service has jammed:
+`Restart-Service iphlpsvc` (PowerShell as administrator).
+
 ### 8. Stop it from sleeping
 Settings > System > Power > **Sleep: Never** (when plugged in).
 
