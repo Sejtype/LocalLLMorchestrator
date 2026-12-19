@@ -47,10 +47,17 @@ Give both machines a fixed IP (DHCP reservation in your router) or the URLs in `
 ./run.sh
 ```
 
-From another terminal or machine:
+On the Pi itself (second SSH window):
 
 ```bash
-curl http://orchestrator.local:8000/health
+curl localhost:8000/health
+```
+
+From another machine, use the Pi's IP (find it with `hostname -I` on the Pi).
+`<hostname>.local` often fails on Windows, so the IP is the safe choice.
+
+```bash
+curl http://<pi-ip>:8000/health
 ```
 
 Expected: `{"mac":{"status":"up","model":"..."},"pc":{"status":"up","model":"..."}}`
