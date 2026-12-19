@@ -4,58 +4,12 @@ Both machines only need **LM Studio** and a model. No Python, no git, nothing el
 When you are done, each machine answers on `http://<its-address>:1234/v1/models`
 and the Pi's `/health` shows `up`.
 
-Model ids, file sizes and menu labels change over time. If a label below does not
-match exactly, look for the closest one.
+Order: **PC first**, then the Mac. Until the Mac is done, `/health` shows the Mac
+as `down`. That is expected.
 
----
-
-## Mac (MacBook Pro M5, 16GB)
-
-### 1. Install LM Studio
-1. Go to **lmstudio.ai**, download the macOS version (Apple Silicon).
-2. Open the `.dmg`, drag LM Studio into **Applications**, start it.
-3. Skip the onboarding model download if it offers one. We pick our own.
-
-### 2. Download the model
-1. Open the **Discover** tab (magnifying glass).
-2. Search `qwen3.5 14b abliterated`.
-3. Pick an **MLX** build, **4-bit**. Choose the upload with the most downloads.
-4. Fallbacks:
-   - No abliterated MLX build: take **GGUF Q4_K_M**. Works, a bit slower.
-   - No 14B at all: take the closest size with a file **under about 10GB**.
-     macOS only lets the GPU use about 10 to 11GB of the 16GB.
-
-### 3. Load the model
-1. Click the model picker at the top, choose the model.
-2. Context length: **16384** to start.
-3. Wait for it to finish loading.
-
-### 4. Start the server
-1. Open the **Developer** tab.
-2. Server settings: port **1234**, turn on **Serve on Local Network**.
-3. Turn **off** Just-in-Time model loading. Then `/health` shows what is
-   actually loaded, not everything on disk.
-4. Click **Start Server**.
-5. Copy the model's **API identifier**. That goes into `MAC_MODEL` on the Pi.
-
-### 5. Firewall
-System Settings > Network > Firewall. If it is on: **Options**, add LM Studio,
-set to **Allow incoming connections**.
-
-### 6. Stop it from sleeping
-A sleeping Mac serves nothing.
-- Keep it **plugged in** with the **lid open**.
-- System Settings > Battery > Options: turn on
-  **Prevent automatic sleeping on power adapter when the display is off**.
-- Or, while it serves, run in Terminal: `caffeinate -s`
-
-### 7. Get the name and test
-```bash
-scutil --get LocalHostName
-curl http://localhost:1234/v1/models
-```
-The name goes into `MAC_URL=http://<name>.local:1234` on the Pi.
-The curl must list the model.
+The download on lmstudio.ai is now called **LM Studio Bionic**. On Windows pick
+**Windows x64** (ARM64 is only for Snapdragon laptops). Menu labels may differ
+slightly from this guide. Look for the closest one.
 
 ---
 
@@ -67,7 +21,7 @@ RTX 50 cards need a recent driver.
 2. Check in cmd: `nvidia-smi`. It must show the RTX 5060 without errors.
 
 ### 2. Install LM Studio
-1. Go to **lmstudio.ai**, download the Windows version, run the installer.
+1. Go to **lmstudio.ai**, download **Windows x64**, run the installer.
 2. Start it, skip the onboarding model download.
 
 ### 3. Pick the CUDA runtime
@@ -122,13 +76,66 @@ The curl must list the model. netstat must show `0.0.0.0:1234`, not `127.0.0.1:1
 
 ---
 
+## Mac (MacBook Pro M5, 16GB)
+
+### 1. Install LM Studio
+1. Open **lmstudio.ai** on the Mac itself, it offers the macOS (Apple Silicon) version.
+2. Open the `.dmg`, drag LM Studio into **Applications**, start it.
+3. Skip the onboarding model download if it offers one. We pick our own.
+
+### 2. Download the model
+1. Open the **Discover** tab (magnifying glass).
+2. Search `qwen3.5 14b abliterated`.
+3. Pick an **MLX** build, **4-bit**. Choose the upload with the most downloads.
+4. Fallbacks:
+   - No abliterated MLX build: take **GGUF Q4_K_M**. Works, a bit slower.
+   - No 14B at all: take the closest size with a file **under about 10GB**.
+     macOS only lets the GPU use about 10 to 11GB of the 16GB.
+
+### 3. Load the model
+1. Click the model picker at the top, choose the model.
+2. Context length: **16384** to start.
+3. Wait for it to finish loading.
+
+### 4. Start the server
+1. Open the **Developer** tab.
+2. Server settings: port **1234**, turn on **Serve on Local Network**.
+3. Turn **off** Just-in-Time model loading. Then `/health` shows what is
+   actually loaded, not everything on disk.
+4. Click **Start Server**.
+5. Copy the model's **API identifier**. That goes into `MAC_MODEL` on the Pi.
+
+### 5. Firewall
+System Settings > Network > Firewall. If it is on: **Options**, add LM Studio,
+set to **Allow incoming connections**.
+
+### 6. Stop it from sleeping
+A sleeping Mac serves nothing.
+- Keep it **plugged in** with the **lid open**.
+- System Settings > Battery > Options: turn on
+  **Prevent automatic sleeping on power adapter when the display is off**.
+- Or, while it serves, run in Terminal: `caffeinate -s`
+
+### 7. Get the name and test
+The Mac needs a working connection to the same network as the Pi. If WiFi
+is flaky, a USB-C to Ethernet adapter fixes it for good.
+
+```bash
+scutil --get LocalHostName
+curl http://localhost:1234/v1/models
+```
+The name goes into `MAC_URL=http://<name>.local:1234` on the Pi.
+The curl must list the model.
+
+---
+
 ## Final check from the Pi
 
 ```bash
 curl -m 3 http://192.168.111.13:1234/v1/models
 curl -m 3 http://<mac-name>.local:1234/v1/models
 ```
-Both must list a model. Then put the values in `.env`:
+Each must list a model (skip the Mac line until the Mac is done). Then put the values in `.env`:
 ```
 MAC_URL=http://<mac-name>.local:1234
 PC_URL=http://192.168.111.13:1234
