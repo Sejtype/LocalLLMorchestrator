@@ -46,15 +46,17 @@ the 32GB RAM and Windows needs 4 to 6GB.
 Expect roughly 15 to 25 tokens/s. That is an estimate, not a promise.
 
 ### 6. Start the server
-1. **Developer** tab: port **1234**, **Serve on Local Network** on,
-   Just-in-Time loading **off**.
-2. **Start Server**. If Windows asks about the firewall, tick **both** Private and Public, Allow.
+LM Studio Bionic: settings > **Local Models > Local Model API**.
+1. **Just-in-time model loading**: off.
+2. **Local API server**: on. Note the port in Base URL (Bionic uses **1235**).
 3. Copy the model's **API identifier**. That goes into `PC_MODEL` on the Pi.
 
-### 7. Firewall and network profile
-Run **PowerShell as administrator**:
+### 7. Expose it to the network
+Bionic only listens on `127.0.0.1` and has no "Serve on Local Network" option.
+Forward port 1234 from the network to it. **PowerShell as administrator**:
 ```powershell
-New-NetFirewallRule -DisplayName "LM Studio" -Direction Inbound -Protocol TCP -LocalPort 1234 -Action Allow
+netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=1234 connectaddress=127.0.0.1 connectport=1235
+New-NetFirewallRule -DisplayName "LM Studio 1234" -Direction Inbound -Protocol TCP -LocalPort 1234 -Action Allow
 Get-NetConnectionProfile
 ```
 If the **Ethernet** connection says `NetworkCategory : Public`, make it private
@@ -62,6 +64,9 @@ If the **Ethernet** connection says `NetworkCategory : Public`, make it private
 ```powershell
 Set-NetConnectionProfile -InterfaceAlias "Ethernet" -NetworkCategory Private
 ```
+The forward survives reboots. If you change LM Studio's port, delete it with
+`netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=1234`
+and add it again. If netstat shows nothing on 1234, run `Start-Service iphlpsvc`.
 
 ### 8. Stop it from sleeping
 Settings > System > Power > **Sleep: Never** (when plugged in).
@@ -69,10 +74,10 @@ Settings > System > Power > **Sleep: Never** (when plugged in).
 ### 9. Test
 In cmd:
 ```bash
-curl http://localhost:1234/v1/models
+curl http://localhost:1235/v1/models
 netstat -an | findstr 1234
 ```
-The curl must list the model. netstat must show `0.0.0.0:1234`, not `127.0.0.1:1234`.
+The curl must list the model. netstat must show `0.0.0.0:1234`.
 
 ---
 
