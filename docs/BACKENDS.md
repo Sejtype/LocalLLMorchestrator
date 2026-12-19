@@ -95,8 +95,8 @@ The curl must list the model. netstat must show `0.0.0.0:1234`.
 ### 2. Download the model
 1. Open the **Discover** tab (magnifying glass).
 2. Search `qwen3.5 abliterated`, clear filters.
-3. Pick **Huihui-Qwen3.5-9B-abliterated-GGUF** (mradermacher), **Q5_K_M** (about 6.5GB)
-   or Q6_K (about 7.5GB). Runs on the Metal llama.cpp engine.
+3. Pick **Huihui-Qwen3.5-9B-abliterated-GGUF** (mradermacher), **Q5_K_M** (7.44GB)
+   Q6_K (8.28GB) is too close to the GPU limit. Runs on the Metal llama.cpp engine.
    There is no Qwen3.5 14B. 27B and 35B-A3B do not fit: macOS only lets
    the GPU use about 10 to 11GB of the 16GB.
    Do not use `Qwen3.5-9B-abliterated-MLX-4bit` (lukey03): LM Studio's MLX engine
