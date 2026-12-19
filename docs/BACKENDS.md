@@ -95,10 +95,14 @@ The curl must list the model. netstat must show `0.0.0.0:1234`.
 ### 2. Download the model
 1. Open the **Discover** tab (magnifying glass).
 2. Search `qwen3.5 abliterated`, clear filters.
-3. Pick **Qwen3.5-9B-abliterated-MLX-4bit** (lukey03), about 5GB.
+3. Pick **Huihui-Qwen3.5-9B-abliterated-GGUF** (mradermacher), **Q5_K_M** (about 6.5GB)
+   or Q6_K (about 7.5GB). Runs on the Metal llama.cpp engine.
    There is no Qwen3.5 14B. 27B and 35B-A3B do not fit: macOS only lets
    the GPU use about 10 to 11GB of the 16GB.
-4. Fallback: **Huihui-Qwen3.5-9B-abliterated-GGUF** (mradermacher), Q5_K_M or Q6_K.
+   Do not use `Qwen3.5-9B-abliterated-MLX-4bit` (lukey03): LM Studio's MLX engine
+   fails with "Model type qwen3_5_text not supported".
+4. Model defaults (gear in Library): context 16384, Max Concurrent Predictions 1,
+   temperature 0.7, top K 20, top P 0.8, repeat penalty 1.05.
 
 ### 3. Load the model
 1. Click the model picker at the top, choose the model.
