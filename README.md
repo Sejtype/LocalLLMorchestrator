@@ -8,21 +8,69 @@ LM Studio backends (OpenAI-compatible API).
 | mac  | MacBook Pro M5 16GB | Qwen3.5-14B (MLX) | tests, docs, boilerplate, small_edit |
 | pc   | RTX 5060 desktop | Qwen3-Coder-30B-A3B | core_code, reasoning, analysis, debug |
 
-## Run (on the Pi)
+Needs Python 3.11+. Raspberry Pi OS Bookworm ships 3.11, Trixie ships 3.13. Both work.
+
+## 1. Flash the Pi
+
+On your own computer, open Raspberry Pi Imager and choose:
+
+- Device: Raspberry Pi 4
+- OS: Raspberry Pi OS Lite (64-bit)
+- Settings (gear / "Edit settings"): hostname `orchestrator`, a username and password,
+  WiFi if you are not using a cable, and under Services turn on SSH.
+
+Boot the Pi, wait about 2 minutes, then from your computer:
 
 ```bash
-python3.11 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
-MAC_URL=http://<mac-ip>:1234 PC_URL=http://<pc-ip>:1234 uvicorn main:app --host 0.0.0.0 --port 8000
-curl localhost:8000/health
+ssh <user>@orchestrator.local
+```
+
+## 2. Install on the Pi
+
+```bash
+sudo apt update && sudo apt install -y git
+git clone -b claude/happy-goodall-wtjw5f https://github.com/Sejtype/LocalLLMorchestrator.git
+cd LocalLLMorchestrator
+./setup.sh
+nano .env   # set MAC_URL and PC_URL
+```
+
+## 3. Prepare the backends
+
+On both the Mac and the PC in LM Studio: Developer tab, start the server,
+turn on "Serve on Local Network", and load the model.
+Give both machines a fixed IP (DHCP reservation in your router) or the URLs in `.env` break.
+
+## 4. Run
+
+```bash
+./run.sh
+```
+
+From another terminal or machine:
+
+```bash
+curl http://orchestrator.local:8000/health
 ```
 
 Expected: `{"mac":{"status":"up","model":"..."},"pc":{"status":"up","model":"..."}}`
 
-LM Studio on both machines must have "Serve on Local Network" enabled.
-
-## Tests
+## Update
 
 ```bash
-pytest -q
+git pull && ./setup.sh
 ```
+
+## Tests (optional, dev machine)
+
+```bash
+pip install -r requirements-dev.txt && pytest -q
+```
+
+## Roadmap
+
+1. Health checks (done)
+2. Router: task type to backend
+3. Parallel fan-out, one request at a time per backend
+4. Pipeline: pc writes code, mac writes tests and docs, with fallback
+5. systemd service, logging, auth, public URL through a Cloudflare Tunnel
