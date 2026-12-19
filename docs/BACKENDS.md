@@ -94,12 +94,11 @@ The curl must list the model. netstat must show `0.0.0.0:1234`.
 
 ### 2. Download the model
 1. Open the **Discover** tab (magnifying glass).
-2. Search `qwen3.5 14b abliterated`.
-3. Pick an **MLX** build, **4-bit**. Choose the upload with the most downloads.
-4. Fallbacks:
-   - No abliterated MLX build: take **GGUF Q4_K_M**. Works, a bit slower.
-   - No 14B at all: take the closest size with a file **under about 10GB**.
-     macOS only lets the GPU use about 10 to 11GB of the 16GB.
+2. Search `qwen3.5 abliterated`, clear filters.
+3. Pick **Qwen3.5-9B-abliterated-MLX-4bit** (lukey03), about 5GB.
+   There is no Qwen3.5 14B. 27B and 35B-A3B do not fit: macOS only lets
+   the GPU use about 10 to 11GB of the 16GB.
+4. Fallback: **Huihui-Qwen3.5-9B-abliterated-GGUF** (mradermacher), Q5_K_M or Q6_K.
 
 ### 3. Load the model
 1. Click the model picker at the top, choose the model.

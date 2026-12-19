@@ -5,7 +5,7 @@ LM Studio backends (OpenAI-compatible API).
 
 | name | machine | model | handles |
 |------|---------|-------|---------|
-| mac  | MacBook Pro M5 16GB | Qwen3.5-14B (MLX) | tests, docs, boilerplate, small_edit |
+| mac  | MacBook Pro M5 16GB | Qwen3.5-9B (MLX 4-bit) | tests, docs, boilerplate, small_edit |
 | pc   | RTX 5060 desktop | Qwen3-Coder-30B-A3B | core_code, reasoning, analysis, debug |
 
 Needs Python 3.11+. Raspberry Pi OS Bookworm ships 3.11, Trixie ships 3.13. Both work.

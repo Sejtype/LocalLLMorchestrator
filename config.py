@@ -16,7 +16,7 @@ BACKENDS: dict[str, Backend] = {
     "mac": {
         "name": "mac",
         "base_url": os.environ.get("MAC_URL", "http://192.168.1.20:1234"),
-        "model": os.environ.get("MAC_MODEL", "qwen3.5-14b-abliterated"),
+        "model": os.environ.get("MAC_MODEL", "qwen3.5-9b-abliterated-mlx"),
         "role": "fast light tasks",
         "tasks": ["tests", "docs", "boilerplate", "small_edit"],
     },
