@@ -22,8 +22,15 @@ def fake(request: httpx.Request) -> httpx.Response:
 
 def test_check_all():
     result = asyncio.run(check_all(BACKENDS, httpx.MockTransport(fake)))
-    assert result == {
-        "mac": {"status": "up", "model": "small"},
-        "pc": {"status": "down", "model": None},
-        "gpu": {"status": "up", "model": "other"},
-    }
+    assert result["mac"] == {"status": "up", "model": "small", "url": "http://mac:1234/v1/models"}
+    assert result["gpu"]["model"] == "other"
+    assert result["pc"]["status"] == "down" and result["pc"]["model"] is None
+    assert "cannot connect" in result["pc"]["error"]
+
+
+def test_timeout_hint():
+    def slow(request):
+        raise httpx.ReadTimeout("slow", request=request)
+
+    result = asyncio.run(check_all({"mac": BACKENDS["mac"]}, httpx.MockTransport(slow)))
+    assert "firewall" in result["mac"]["error"]

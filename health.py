@@ -14,14 +14,24 @@ def _pick_model(backend: Backend, ids: list[str]) -> str | None:
     return ids[0] if ids else None
 
 
+def _down(url: str, error: str) -> dict:
+    return {"status": "down", "model": None, "url": url, "error": error}
+
+
 async def check_backend(client: httpx.AsyncClient, backend: Backend) -> dict:
+    """Returns {"status", "model", "url"}, plus "error" with a hint when down."""
+    url = f"{backend['base_url']}/v1/models"
     try:
-        r = await client.get(f"{backend['base_url']}/v1/models", timeout=HEALTH_TIMEOUT)
+        r = await client.get(url, timeout=HEALTH_TIMEOUT)
         r.raise_for_status()
         ids = [m["id"] for m in r.json().get("data", [])]
-    except (httpx.HTTPError, ValueError, KeyError):
-        return {"status": "down", "model": None}
-    return {"status": "up", "model": _pick_model(backend, ids)}
+    except httpx.TimeoutException:
+        return _down(url, f"timeout after {HEALTH_TIMEOUT}s: wrong IP or firewall blocking")
+    except httpx.ConnectError as e:
+        return _down(url, f"cannot connect ({e}): server off, wrong port or localhost only")
+    except (httpx.HTTPError, ValueError, KeyError) as e:
+        return _down(url, f"{type(e).__name__}: {e}")
+    return {"status": "up", "model": _pick_model(backend, ids), "url": url}
 
 
 async def check_all(
